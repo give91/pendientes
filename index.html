@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#7c3aed">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pendientes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mis Pendientes</title>
+<style>
+:root {
+  --purple: #7c3aed; --purple2: #6d28d9; --purple-light: #ede9fe;
+  --pink: #db2777; --pink-light: #fce7f3;
+  --green: #059669; --green-light: #d1fae5;
+  --orange: #d97706; --orange-light: #fef3c7;
+  --red: #dc2626; --red-light: #fee2e2;
+  --blue: #2563eb; --blue-light: #dbeafe;
+  --gray: #6b7280; --gray-light: #f3f4f6;
+  --bg: #f8f7ff; --card: #ffffff; --text: #1f2937; --muted: #6b7280;
+  --radius: 16px; --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cat-hogar: #f59e0b; --cat-trabajo: #3b82f6; --cat-personal: #8b5cf6; --cat-familia: #ec4899; --cat-compartido: #10b981;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); padding-bottom: calc(70px + var(--safe-bottom)); }
+
+/* ── SETUP SCREEN ── */
+#setupScreen { position: fixed; inset: 0; background: linear-gradient(135deg, #7c3aed, #db2777); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; z-index: 1000; }
+#setupScreen h1 { color: white; font-size: 2rem; font-weight: 900; margin-bottom: 8px; text-align: center; }
+#setupScreen p { color: rgba(255,255,255,0.85); font-size: 0.9rem; text-align: center; margin-bottom: 32px; }
+.setup-card { background: white; border-radius: 24px; padding: 28px; width: 100%; max-width: 360px; }
+.setup-card h2 { font-size: 1rem; font-weight: 800; margin-bottom: 20px; color: var(--text); }
+.setup-field { margin-bottom: 16px; }
+.setup-field label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 6px; }
+.setup-field input { width: 100%; padding: 12px 14px; border: 2px solid #e5e7eb; border-radius: 12px; font-size: 1rem; color: var(--text); }
+.setup-field input:focus { outline: none; border-color: var(--purple); }
+.setup-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; border: none; border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer; margin-top: 8px; }
+
+/* ── HEADER ── */
+header { background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; padding: 16px 16px 12px; position: sticky; top: 0; z-index: 100; }
+.header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.user-pill { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.2); border-radius: 20px; padding: 6px 12px; }
+.user-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; color: white; }
+.user-name { font-size: 0.85rem; font-weight: 700; }
+.header-actions { display: flex; gap: 8px; }
+.hdr-btn { background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 50%; width: 36px; height: 36px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+/* FILTER TABS */
+.filter-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.filter-tabs::-webkit-scrollbar { display: none; }
+.ftab { padding: 5px 12px; border-radius: 20px; border: 1.5px solid rgba(255,255,255,0.4); background: transparent; color: white; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+.ftab.active { background: white; color: var(--purple); border-color: white; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e5e7eb; display: flex; z-index: 200; padding-bottom: var(--safe-bottom); box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+.nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px 8px; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 0.62rem; font-weight: 700; gap: 3px; transition: color 0.15s; }
+.nav-btn .icon { font-size: 1.25rem; transition: transform 0.15s; }
+.nav-btn.active { color: var(--purple); }
+.nav-btn.active .icon { transform: scale(1.2); }
+
+/* ── SECTIONS ── */
+.section { display: none; padding: 14px 14px 10px; }
+.section.active { display: block; }
+
+/* ── FAB ── */
+.fab { position: fixed; bottom: calc(78px + var(--safe-bottom)); right: 18px; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; border: none; font-size: 1.7rem; cursor: pointer; box-shadow: 0 4px 20px rgba(124,58,237,0.45); z-index: 150; display: flex; align-items: center; justify-content: center; transition: transform 0.15s; }
+.fab:active { transform: scale(0.93); }
+.fab.hidden { display: none; }
+
+/* ── SEARCH ── */
+.search-wrap { position: relative; margin-bottom: 12px; }
+.search-wrap input { width: 100%; padding: 10px 14px 10px 38px; border: 1.5px solid #e5e7eb; border-radius: 12px; font-size: 0.88rem; background: white; color: var(--text); }
+.search-wrap input:focus { outline: none; border-color: var(--purple); }
+.search-wrap .si { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+
+/* ── SORT BAR ── */
+.sort-bar { display: flex; gap: 6px; margin-bottom: 12px; align-items: center; }
+.sort-bar span { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+.sort-btn { padding: 4px 10px; border-radius: 10px; border: 1.5px solid #e5e7eb; background: white; color: var(--muted); font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+.sort-btn.active { background: var(--purple-light); color: var(--purple); border-color: var(--purple); }
+
+/* ── TODO CARD ── */
+.todo-list { display: flex; flex-direction: column; gap: 10px; }
+.todo-card { background: white; border-radius: var(--radius); padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-left: 4px solid #e5e7eb; transition: transform 0.15s, opacity 0.2s; position: relative; }
+.todo-card.done { opacity: 0.6; }
+.todo-card.done .todo-title { text-decoration: line-through; color: var(--muted); }
+.todo-card[data-cat="Hogar"]     { border-left-color: var(--cat-hogar); }
+.todo-card[data-cat="Trabajo"]   { border-left-color: var(--cat-trabajo); }
+.todo-card[data-cat="Personal"]  { border-left-color: var(--cat-personal); }
+.todo-card[data-cat="Familia"]   { border-left-color: var(--cat-familia); }
+.todo-card[data-cat="Compartido"]{ border-left-color: var(--cat-compartido); }
+
+.todo-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.check-btn { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #d1d5db; background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; transition: all 0.2s; }
+.check-btn.checked { background: var(--green); border-color: var(--green); color: white; }
+.todo-info { flex: 1; min-width: 0; }
+.todo-title { font-size: 0.95rem; font-weight: 700; line-height: 1.3; margin-bottom: 4px; }
+.todo-meta { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 10px; font-size: 0.68rem; font-weight: 700; }
+.tag-cat-Hogar      { background: #fef3c7; color: #92400e; }
+.tag-cat-Trabajo    { background: #dbeafe; color: #1e40af; }
+.tag-cat-Personal   { background: #ede9fe; color: #5b21b6; }
+.tag-cat-Familia    { background: #fce7f3; color: #9d174d; }
+.tag-cat-Compartido { background: #d1fae5; color: #065f46; }
+.tag-prio-alta   { background: #fee2e2; color: #991b1b; }
+.tag-prio-media  { background: #fef3c7; color: #92400e; }
+.tag-prio-baja   { background: #f0fdf4; color: #166534; }
+.tag-date { background: #f3f4f6; color: #374151; }
+.tag-remind { background: #fef3c7; color: #92400e; }
+.tag-shared { background: #d1fae5; color: #065f46; }
+.tag-author { background: #ede9fe; color: #5b21b6; }
+
+.todo-actions { display: flex; gap: 6px; flex-shrink: 0; margin-left: 6px; }
+.ia-btn { background: none; border: none; cursor: pointer; font-size: 0.95rem; padding: 2px; color: var(--muted); }
+.ia-btn:hover { color: var(--purple); }
+
+.todo-notes { font-size: 0.78rem; color: var(--muted); margin-top: 6px; padding-top: 6px; border-top: 1px dashed #f3f4f6; font-style: italic; }
+
+/* ── PRIORITY BADGE ── */
+.prio-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+.prio-dot.alta  { background: var(--red); }
+.prio-dot.media { background: var(--orange); }
+.prio-dot.baja  { background: var(--green); }
+
+/* ── EMPTY ── */
+.empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+.empty .ei { font-size: 3rem; margin-bottom: 12px; }
+.empty p { font-size: 0.85rem; line-height: 1.5; }
+
+/* ── CALENDAR ── */
+.cal-month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.cal-month-nav h2 { font-size: 1rem; font-weight: 800; }
+.cal-nav-btn { background: white; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 6px 12px; cursor: pointer; font-size: 0.9rem; color: var(--text); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 14px; }
+.cal-day-name { text-align: center; font-size: 0.65rem; font-weight: 800; color: var(--muted); padding: 4px 0; text-transform: uppercase; }
+.cal-day { min-height: 44px; background: white; border-radius: 10px; padding: 4px; cursor: pointer; transition: background 0.15s; }
+.cal-day:active { background: var(--purple-light); }
+.cal-day .dn { font-size: 0.75rem; font-weight: 700; text-align: right; color: var(--text); }
+.cal-day.empty { background: transparent; cursor: default; }
+.cal-day.today .dn { color: var(--purple); }
+.cal-day.today { border: 2px solid var(--purple); }
+.cal-day.has-items::after { content: ''; display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--purple); margin: 2px auto 0; }
+.cal-items { display: flex; flex-direction: column; gap: 8px; }
+.cal-item { background: white; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; align-items: flex-start; gap: 10px; }
+.cal-item-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.cal-item-info .ci-title { font-size: 0.88rem; font-weight: 700; }
+.cal-item-info .ci-time { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+.cal-section-title { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 14px 0 8px; }
+
+/* ── RESUMEN ── */
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat-c { background: white; border-radius: var(--radius); padding: 18px 14px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.stat-c .sn { font-size: 2.2rem; font-weight: 900; }
+.stat-c .sl { font-size: 0.72rem; color: var(--muted); margin-top: 3px; font-weight: 700; }
+.prog-card { background: white; border-radius: var(--radius); padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
+.prog-card h3 { font-size: 0.88rem; font-weight: 800; margin-bottom: 12px; }
+.prog-bar { height: 12px; background: #e5e7eb; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--pink)); border-radius: 6px; transition: width 0.6s ease; }
+.prog-lbl { font-size: 0.75rem; color: var(--muted); }
+.cat-breakdown { background: white; border-radius: var(--radius); padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
+.cat-breakdown h3 { font-size: 0.88rem; font-weight: 800; margin-bottom: 12px; }
+.cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cat-row .cr-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.cat-row .cr-name { font-size: 0.82rem; font-weight: 700; flex: 1; }
+.cat-row .cr-count { font-size: 0.82rem; color: var(--muted); font-weight: 700; }
+.remind-card { background: white; border-radius: var(--radius); padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.remind-card h3 { font-size: 0.88rem; font-weight: 800; margin-bottom: 12px; }
+.ri { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+.ri:last-child { border: none; }
+.ri-name { font-size: 0.85rem; font-weight: 700; }
+.ri-time { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+/* ── COMPARTIDO ── */
+.shared-header { background: white; border-radius: var(--radius); padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
+.shared-header h2 { font-size: 0.95rem; font-weight: 800; margin-bottom: 4px; }
+.shared-header p { font-size: 0.78rem; color: var(--muted); }
+.partner-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #f3f4f6; }
+.partner-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 800; color: white; flex-shrink: 0; }
+.partner-info .pi-name { font-size: 0.88rem; font-weight: 800; }
+.partner-info .pi-sub { font-size: 0.72rem; color: var(--muted); }
+.share-url-box { background: var(--purple-light); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.share-url-box p { font-size: 0.72rem; color: var(--purple2); font-weight: 700; margin-bottom: 4px; }
+.share-url-box .url { font-size: 0.78rem; color: var(--purple); word-break: break-all; margin-bottom: 8px; }
+.copy-btn { background: var(--purple); color: white; border: none; padding: 7px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+
+/* ── MODAL ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; align-items: flex-end; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: white; border-radius: 24px 24px 0 0; padding: 20px 18px calc(16px + var(--safe-bottom)); width: 100%; max-height: 92vh; overflow-y: auto; animation: slideUp .22s ease; }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 40px; height: 4px; background: #e5e7eb; border-radius: 2px; margin: 0 auto 18px; }
+.modal h2 { font-size: 1.05rem; font-weight: 900; margin-bottom: 4px; }
+.modal .msub { font-size: 0.78rem; color: var(--muted); margin-bottom: 18px; }
+.mfield { margin-bottom: 14px; }
+.mfield label { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 6px; }
+.mfield input, .mfield select, .mfield textarea { width: 100%; padding: 11px 13px; border: 2px solid #e5e7eb; border-radius: 12px; font-size: 0.9rem; color: var(--text); background: white; font-family: inherit; resize: none; }
+.mfield input:focus, .mfield select:focus, .mfield textarea:focus { outline: none; border-color: var(--purple); }
+.mrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.toggle-shared { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--gray-light); border-radius: 12px; cursor: pointer; }
+.toggle-shared input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--green); cursor: pointer; }
+.toggle-shared span { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+.mbtn-cancel { flex: 1; padding: 13px; background: #f3f4f6; color: var(--text); border: none; border-radius: 12px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+.mbtn-ok { flex: 2; padding: 13px; background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; border: none; border-radius: 12px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+.mbtn-danger { flex: 1; padding: 13px; background: #fee2e2; color: var(--red); border: none; border-radius: 12px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+
+/* Install banner */
+.install-banner { background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; padding: 12px 16px; display: none; align-items: center; gap: 10px; }
+.install-banner p { font-size: 0.78rem; flex: 1; line-height: 1.4; }
+.install-banner strong { display: block; font-size: 0.85rem; }
+.install-banner .ib-btn { background: white; color: var(--purple); border: none; padding: 7px 13px; border-radius: 8px; font-weight: 800; font-size: 0.78rem; cursor: pointer; flex-shrink: 0; }
+.install-banner .ib-x { background: none; border: none; color: white; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- Setup Screen -->
+<div id="setupScreen">
+  <h1>✅ Mis Pendientes</h1>
+  <p>Tu organizador personal con recordatorios</p>
+  <div class="setup-card">
+    <h2>¿Cómo te llamas?</h2>
+    <div class="setup-field">
+      <label>Tu nombre</label>
+      <input type="text" id="setupName" placeholder="Ej: Ana, Carlos..." maxlength="20" onkeydown="if(event.key==='Enter') finishSetup()">
+    </div>
+    <div class="setup-field">
+      <label>Color de tu perfil</label>
+      <select id="setupColor">
+        <option value="#7c3aed">🟣 Morado</option>
+        <option value="#db2777">🩷 Rosa</option>
+        <option value="#2563eb">🔵 Azul</option>
+        <option value="#059669">🟢 Verde</option>
+        <option value="#d97706">🟠 Naranja</option>
+        <option value="#dc2626">🔴 Rojo</option>
+      </select>
+    </div>
+    <button class="setup-btn" onclick="finishSetup()">¡Comenzar! 🚀</button>
+  </div>
+</div>
+
+<!-- Install banner -->
+<div class="install-banner" id="installBanner">
+  <p><strong>📲 Instalar app</strong>Agrégala a tu pantalla de inicio</p>
+  <button class="ib-btn" onclick="installApp()">Instalar</button>
+  <button class="ib-x" onclick="this.parentElement.style.display='none'">✕</button>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="header-top">
+    <div class="user-pill">
+      <div class="user-avatar" id="headerAvatar"></div>
+      <span class="user-name" id="headerName"></span>
+    </div>
+    <div class="header-actions">
+      <button class="hdr-btn" onclick="requestNotif()" title="Activar notificaciones">🔔</button>
+      <button class="hdr-btn" onclick="openSearch()" title="Buscar">🔍</button>
+    </div>
+  </div>
+  <div class="filter-tabs" id="filterTabs">
+    <button class="ftab active" onclick="setFilter('todos',this)">Todos</button>
+    <button class="ftab" onclick="setFilter('Hogar',this)">🏠 Hogar</button>
+    <button class="ftab" onclick="setFilter('Trabajo',this)">💼 Trabajo</button>
+    <button class="ftab" onclick="setFilter('Personal',this)">👤 Personal</button>
+    <button class="ftab" onclick="setFilter('Familia',this)">👨‍👩‍👧 Familia</button>
+    <button class="ftab" onclick="setFilter('Compartido',this)">🤝 Compartido</button>
+  </div>
+</header>
+
+<!-- Sections -->
+<div id="sec-todos" class="section active">
+  <div class="search-wrap" id="searchWrap" style="display:none">
+    <span class="si">🔍</span>
+    <input type="text" id="searchInput" placeholder="Buscar pendiente..." oninput="renderTodos()">
+  </div>
+  <div class="sort-bar">
+    <span>Ordenar:</span>
+    <button class="sort-btn active" id="sort-prio" onclick="setSort('prioridad',this)">🔥 Prioridad</button>
+    <button class="sort-btn" id="sort-fecha" onclick="setSort('fecha',this)">📅 Fecha</button>
+    <button class="sort-btn" id="sort-cat" onclick="setSort('categoria',this)">🏷 Categoría</button>
+  </div>
+  <div class="todo-list" id="todoList"></div>
+</div>
+
+<div id="sec-calendario" class="section">
+  <div class="cal-month-nav">
+    <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+    <h2 id="calMonthTitle"></h2>
+    <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+  <div class="cal-section-title" id="calDayTitle" style="display:none"></div>
+  <div class="cal-items" id="calDayItems"></div>
+</div>
+
+<div id="sec-compartido" class="section">
+  <div class="shared-header">
+    <h2>🤝 Pendientes compartidos</h2>
+    <p>Tareas que compartes con tu pareja o familia</p>
+    <div class="partner-row">
+      <div class="partner-avatar" id="partnerAvatar" style="background:#6b7280">?</div>
+      <div class="partner-info">
+        <div class="pi-name" id="partnerName">Sin pareja configurada</div>
+        <div class="pi-sub" id="partnerSub">Comparte el link para conectar</div>
+      </div>
+    </div>
+    <div class="share-url-box">
+      <p>🔗 Comparte esta app:</p>
+      <div class="url" id="shareUrl"></div>
+      <button class="copy-btn" onclick="copyUrl()">📋 Copiar link</button>
+    </div>
+  </div>
+  <div class="todo-list" id="sharedList"></div>
+</div>
+
+<div id="sec-resumen" class="section">
+  <div class="stats-row" id="statsGrid"></div>
+  <div class="prog-card">
+    <h3>Progreso general</h3>
+    <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <p class="prog-lbl" id="progLbl"></p>
+  </div>
+  <div class="cat-breakdown" id="catBreakdown"></div>
+  <div class="remind-card" id="remindCard"></div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showTab('todos',this)"><span class="icon">✅</span><span>Pendientes</span></button>
+  <button class="nav-btn" onclick="showTab('calendario',this)"><span class="icon">🗓</span><span>Calendario</span></button>
+  <button class="nav-btn" onclick="showTab('compartido',this)"><span class="icon">🤝</span><span>Compartido</span></button>
+  <button class="nav-btn" onclick="showTab('resumen',this)"><span class="icon">📊</span><span>Resumen</span></button>
+</nav>
+
+<button class="fab" id="fab" onclick="openAddModal()">＋</button>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="todoModal" onclick="closeModalOutside(event,'todoModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modalTitle">Nuevo pendiente</h2>
+    <p class="msub" id="modalSub">Completa los detalles</p>
+    <div class="mfield">
+      <label>Título *</label>
+      <input type="text" id="mTitle" placeholder="¿Qué tienes pendiente?" maxlength="80">
+    </div>
+    <div class="mrow">
+      <div class="mfield">
+        <label>Categoría</label>
+        <select id="mCat">
+          <option value="Personal">👤 Personal</option>
+          <option value="Hogar">🏠 Hogar</option>
+          <option value="Trabajo">💼 Trabajo</option>
+          <option value="Familia">👨‍👩‍👧 Familia</option>
+        </select>
+      </div>
+      <div class="mfield">
+        <label>Prioridad</label>
+        <select id="mPrio">
+          <option value="alta">🔴 Alta</option>
+          <option value="media" selected>🟡 Media</option>
+          <option value="baja">🟢 Baja</option>
+        </select>
+      </div>
+    </div>
+    <div class="mrow">
+      <div class="mfield">
+        <label>Fecha</label>
+        <input type="date" id="mDate">
+      </div>
+      <div class="mfield">
+        <label>Horario</label>
+        <input type="time" id="mTime">
+      </div>
+    </div>
+    <div class="mfield">
+      <label>Recordatorio</label>
+      <div class="mrow">
+        <input type="date" id="mRemindDate" placeholder="Fecha">
+        <input type="time" id="mRemindTime" value="09:00">
+      </div>
+    </div>
+    <div class="mfield">
+      <label>Notas</label>
+      <textarea id="mNotes" rows="2" placeholder="Detalles adicionales..."></textarea>
+    </div>
+    <label class="toggle-shared" style="margin-bottom:14px">
+      <input type="checkbox" id="mShared">
+      <span>🤝 Compartir con mi pareja / familia</span>
+    </label>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="closeTodoModal()">Cancelar</button>
+      <button class="mbtn-danger" id="mDeleteBtn" style="display:none" onclick="deleteTodo()">🗑</button>
+      <button class="mbtn-ok" onclick="saveTodo()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- REMIND MODAL -->
+<div class="modal-overlay" id="remindModal" onclick="closeModalOutside(event,'remindModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>🔔 Recordatorio</h2>
+    <p class="msub" id="remindSub"></p>
+    <div class="mfield"><label>Fecha</label><input type="date" id="rDate"></div>
+    <div class="mfield"><label>Hora</label><input type="time" id="rTime" value="09:00"></div>
+    <div class="mfield"><label>Mensaje (opcional)</label><input type="text" id="rMsg" placeholder="Ej: Preparar documentos..."></div>
+    <div class="modal-btns">
+      <button class="mbtn-cancel" onclick="document.getElementById('remindModal').classList.remove('open')">Cancelar</button>
+      <button class="mbtn-ok" onclick="saveRemind()">Guardar 🔔</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Storage helpers ───────────────────────────────────────────────
+const S = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+// ─── State ────────────────────────────────────────────────────────
+let currentUser = S.get('user') || null;
+let todos = S.get('todos') || [];
+let currentFilter = 'todos';
+let currentSort = 'prioridad';
+let currentTab = 'todos';
+let editingId = null;
+let remindingId = null;
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let selectedCalDay = null;
+
+const PRIO_ORDER = { alta: 0, media: 1, baja: 2 };
+const CAT_COLORS = { Hogar:'#f59e0b', Trabajo:'#3b82f6', Personal:'#8b5cf6', Familia:'#ec4899', Compartido:'#10b981' };
+
+// ─── Setup ────────────────────────────────────────────────────────
+function finishSetup() {
+  const name = document.getElementById('setupName').value.trim();
+  if(!name) { document.getElementById('setupName').focus(); return; }
+  const color = document.getElementById('setupColor').value;
+  currentUser = { name, color, initials: name.slice(0,2).toUpperCase() };
+  S.set('user', currentUser);
+  document.getElementById('setupScreen').style.display = 'none';
+  initApp();
+}
+
+function initApp() {
+  if(!currentUser) return;
+  // Header
+  const av = document.getElementById('headerAvatar');
+  av.textContent = currentUser.initials;
+  av.style.background = currentUser.color;
+  document.getElementById('headerName').textContent = currentUser.name;
+  // Share URL
+  document.getElementById('shareUrl').textContent = window.location.href;
+  // Partner from URL param
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('partner')) {
+    S.set('partnerName', params.get('partner'));
+    S.set('partnerColor', params.get('color') || '#6b7280');
+  }
+  updatePartnerUI();
+  renderAll();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => rescheduleAll());
+}
+
+function updatePartnerUI() {
+  const pName = S.get('partnerName');
+  const pColor = S.get('partnerColor') || '#6b7280';
+  if(pName) {
+    document.getElementById('partnerAvatar').textContent = pName.slice(0,2).toUpperCase();
+    document.getElementById('partnerAvatar').style.background = pColor;
+    document.getElementById('partnerName').textContent = pName;
+    document.getElementById('partnerSub').textContent = 'Conectado ✅';
+  }
+  // Build share URL with user info
+  const base = window.location.href.split('?')[0];
+  const shareUrl = `${base}?partner=${encodeURIComponent(currentUser?.name||'')}&color=${encodeURIComponent(currentUser?.color||'')}`;
+  document.getElementById('shareUrl').textContent = shareUrl;
+}
+
+function copyUrl() {
+  const url = document.getElementById('shareUrl').textContent;
+  navigator.clipboard.writeText(url).then(() => alert('✅ Link copiado. Compártelo con tu pareja para conectar.')).catch(() => {
+    prompt('Copia este link:', url);
+  });
+}
+
+// ─── Navigation ──────────────────────────────────────────────────
+function showTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + tab).classList.add('active');
+  btn.classList.add('active');
+  const fab = document.getElementById('fab');
+  fab.className = (tab === 'resumen' || tab === 'compartido') ? 'fab hidden' : 'fab';
+  if(tab === 'calendario') renderCalendar();
+  if(tab === 'resumen') renderResumen();
+  if(tab === 'compartido') renderShared();
+  if(tab === 'todos') renderTodos();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTodos();
+}
+
+function setSort(s, btn) {
+  currentSort = s;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTodos();
+}
+
+function openSearch() {
+  const w = document.getElementById('searchWrap');
+  w.style.display = w.style.display === 'none' ? '' : 'none';
+  if(w.style.display !== 'none') document.getElementById('searchInput').focus();
+}
+
+// ─── CRUD ─────────────────────────────────────────────────────────
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = '✨ Nuevo pendiente';
+  document.getElementById('modalSub').textContent = 'Completa los detalles';
+  document.getElementById('mTitle').value = '';
+  document.getElementById('mCat').value = 'Personal';
+  document.getElementById('mPrio').value = 'media';
+  document.getElementById('mDate').value = '';
+  document.getElementById('mTime').value = '';
+  document.getElementById('mRemindDate').value = '';
+  document.getElementById('mRemindTime').value = '09:00';
+  document.getElementById('mNotes').value = '';
+  document.getElementById('mShared').checked = currentFilter === 'Compartido';
+  document.getElementById('mDeleteBtn').style.display = 'none';
+  document.getElementById('todoModal').classList.add('open');
+  setTimeout(() => document.getElementById('mTitle').focus(), 300);
+}
+
+function openEditModal(id) {
+  const t = todos.find(x => x.id === id);
+  if(!t) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = '✏️ Editar pendiente';
+  document.getElementById('modalSub').textContent = t.title;
+  document.getElementById('mTitle').value = t.title;
+  document.getElementById('mCat').value = t.cat;
+  document.getElementById('mPrio').value = t.prio;
+  document.getElementById('mDate').value = t.date || '';
+  document.getElementById('mTime').value = t.time || '';
+  document.getElementById('mRemindDate').value = t.remindDate || '';
+  document.getElementById('mRemindTime').value = t.remindTime || '09:00';
+  document.getElementById('mNotes').value = t.notes || '';
+  document.getElementById('mShared').checked = t.shared || false;
+  document.getElementById('mDeleteBtn').style.display = '';
+  document.getElementById('todoModal').classList.add('open');
+}
+
+function saveTodo() {
+  const title = document.getElementById('mTitle').value.trim();
+  if(!title) { document.getElementById('mTitle').focus(); return; }
+  const item = {
+    id: editingId || genId(),
+    title,
+    cat: document.getElementById('mCat').value,
+    prio: document.getElementById('mPrio').value,
+    date: document.getElementById('mDate').value,
+    time: document.getElementById('mTime').value,
+    remindDate: document.getElementById('mRemindDate').value,
+    remindTime: document.getElementById('mRemindTime').value,
+    notes: document.getElementById('mNotes').value.trim(),
+    shared: document.getElementById('mShared').checked,
+    done: editingId ? (todos.find(x=>x.id===editingId)?.done || false) : false,
+    author: currentUser?.name || '',
+    createdAt: editingId ? (todos.find(x=>x.id===editingId)?.createdAt || Date.now()) : Date.now(),
+  };
+  if(editingId) todos = todos.map(x => x.id === editingId ? item : x);
+  else todos.unshift(item);
+  S.set('todos', todos);
+  if(item.remindDate && item.remindTime) scheduleNotif(item);
+  closeTodoModal();
+  renderAll();
+}
+
+function deleteTodo() {
+  if(!editingId) return;
+  if(!confirm('¿Eliminar este pendiente?')) return;
+  todos = todos.filter(x => x.id !== editingId);
+  S.set('todos', todos);
+  closeTodoModal();
+  renderAll();
+}
+
+function toggleDone(id) {
+  todos = todos.map(x => x.id === id ? {...x, done: !x.done} : x);
+  S.set('todos', todos);
+  renderAll();
+}
+
+function closeTodoModal() { document.getElementById('todoModal').classList.remove('open'); }
+function closeModalOutside(e, id) { if(e.target.id === id) document.getElementById(id).classList.remove('open'); }
+
+// ─── Render Todos ─────────────────────────────────────────────────
+function renderTodos() {
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  let list = [...todos];
+  // filter
+  if(currentFilter !== 'todos') list = list.filter(t => t.cat === currentFilter || (currentFilter === 'Compartido' && t.shared));
+  // search
+  if(q) list = list.filter(t => t.title.toLowerCase().includes(q) || (t.notes||'').toLowerCase().includes(q));
+  // sort
+  if(currentSort === 'prioridad') list.sort((a,b) => PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio] || (a.done?1:-1));
+  else if(currentSort === 'fecha') list.sort((a,b) => (a.date||'9999') < (b.date||'9999') ? -1 : 1);
+  else list.sort((a,b) => a.cat.localeCompare(b.cat));
+
+  const el = document.getElementById('todoList');
+  if(!list.length) {
+    el.innerHTML = `<div class="empty"><div class="ei">📭</div><p>No hay pendientes aquí.<br>Pulsa <strong>＋</strong> para agregar uno.</p></div>`;
+    return;
+  }
+  el.innerHTML = '';
+  list.forEach(t => el.appendChild(makeTodoCard(t)));
+}
+
+function makeTodoCard(t) {
+  const div = document.createElement('div');
+  div.className = 'todo-card' + (t.done ? ' done' : '');
+  div.dataset.cat = t.shared ? 'Compartido' : t.cat;
+
+  const dateStr = t.date ? `📅 ${t.date}${t.time?' '+t.time:''}` : '';
+  const remindStr = t.remindDate ? `🔔 ${t.remindDate}` : '';
+
+  div.innerHTML = `
+    <div class="todo-top">
+      <button class="check-btn ${t.done?'checked':''}" onclick="toggleDone('${t.id}')">${t.done?'✓':''}</button>
+      <div class="todo-info">
+        <div class="todo-title">${t.title}</div>
+        <div class="todo-meta">
+          <span class="tag tag-cat-${t.shared?'Compartido':t.cat}">${t.shared?'🤝 Compartido':t.cat}</span>
+          <span class="tag tag-prio-${t.prio}">${t.prio==='alta'?'🔴':'🟡' && t.prio==='baja'?'🟢':'🟡'} ${t.prio}</span>
+          ${dateStr?`<span class="tag tag-date">${dateStr}</span>`:''}
+          ${remindStr?`<span class="tag tag-remind">${remindStr}</span>`:''}
+          ${t.author?`<span class="tag tag-author">👤 ${t.author}</span>`:''}
+        </div>
+      </div>
+      <div class="todo-actions">
+        <button class="ia-btn" onclick="openRemindModal('${t.id}')" title="Recordatorio">🔔</button>
+        <button class="ia-btn" onclick="openEditModal('${t.id}')" title="Editar">✏️</button>
+      </div>
+    </div>
+    ${t.notes?`<div class="todo-notes">${t.notes}</div>`:''}
+  `;
+  return div;
+}
+
+// ─── Render Shared ────────────────────────────────────────────────
+function renderShared() {
+  const shared = todos.filter(t => t.shared);
+  const el = document.getElementById('sharedList');
+  if(!shared.length) {
+    el.innerHTML = `<div class="empty"><div class="ei">🤝</div><p>No hay pendientes compartidos aún.<br>Al crear un pendiente marca <strong>"Compartir"</strong>.</p></div>`;
+    return;
+  }
+  el.innerHTML = '';
+  shared.forEach(t => el.appendChild(makeTodoCard(t)));
+}
+
+// ─── Calendar ─────────────────────────────────────────────────────
+function renderCalendar() {
+  const year = calYear, month = calMonth;
+  const monthNames = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  document.getElementById('calMonthTitle').textContent = `${monthNames[month]} ${year}`;
+
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].forEach(d => {
+    const dn = document.createElement('div');
+    dn.className = 'cal-day-name'; dn.textContent = d;
+    grid.appendChild(dn);
+  });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const today = new Date();
+
+  for(let i=0; i<firstDay; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'cal-day empty';
+    grid.appendChild(empty);
+  }
+
+  for(let d=1; d<=daysInMonth; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayTodos = todos.filter(t => t.date === dateStr);
+    const isToday = today.getFullYear()===year && today.getMonth()===month && today.getDate()===d;
+
+    const div = document.createElement('div');
+    div.className = 'cal-day' + (isToday?' today':'') + (dayTodos.length?' has-items':'');
+    div.innerHTML = `<div class="dn">${d}</div>`;
+    div.onclick = () => showCalDay(dateStr, d, monthNames[month]);
+    grid.appendChild(div);
+  }
+
+  if(selectedCalDay) showCalDay(selectedCalDay, null, null);
+}
+
+function showCalDay(dateStr, d, monthName) {
+  selectedCalDay = dateStr;
+  const dayTodos = todos.filter(t => t.date === dateStr);
+  const titleEl = document.getElementById('calDayTitle');
+  const itemsEl = document.getElementById('calDayItems');
+  const [y,m,day] = dateStr.split('-');
+  const monthNames = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  titleEl.style.display = '';
+  titleEl.textContent = `${parseInt(day)} de ${monthNames[parseInt(m)-1]} — ${dayTodos.length} pendiente${dayTodos.length!==1?'s':''}`;
+  itemsEl.innerHTML = '';
+  if(!dayTodos.length) {
+    itemsEl.innerHTML = '<div class="empty" style="padding:20px"><p>Sin pendientes este día.<br>Pulsa ＋ para agregar uno.</p></div>';
+    return;
+  }
+  dayTodos.sort((a,b) => (a.time||'') < (b.time||'') ? -1 : 1).forEach(t => {
+    const div = document.createElement('div');
+    div.className = 'cal-item';
+    div.innerHTML = `
+      <div class="cal-item-dot" style="background:${CAT_COLORS[t.shared?'Compartido':t.cat]||'#6b7280'}"></div>
+      <div class="cal-item-info" style="flex:1">
+        <div class="ci-title ${t.done?'':''}${t.done?'" style="text-decoration:line-through;color:#9ca3af"':'"'}>${t.title}</div>
+        <div class="ci-time">${t.time||'Sin hora'} · ${t.cat} · ${t.prio}</div>
+      </div>
+      <button class="ia-btn" onclick="openEditModal('${t.id}')">✏️</button>
+    `;
+    itemsEl.appendChild(div);
+  });
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if(calMonth > 11) { calMonth = 0; calYear++; }
+  if(calMonth < 0)  { calMonth = 11; calYear--; }
+  selectedCalDay = null;
+  document.getElementById('calDayTitle').style.display = 'none';
+  document.getElementById('calDayItems').innerHTML = '';
+  renderCalendar();
+}
+
+// ─── Resumen ─────────────────────────────────────────────────────
+function renderResumen() {
+  const total = todos.length;
+  const done = todos.filter(t=>t.done).length;
+  const pending = total - done;
+  const shared = todos.filter(t=>t.shared).length;
+  const alta = todos.filter(t=>t.prio==='alta'&&!t.done).length;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-c"><div class="sn" style="color:var(--purple)">${total}</div><div class="sl">Total</div></div>
+    <div class="stat-c"><div class="sn" style="color:var(--green)">${done}</div><div class="sl">Realizados ✅</div></div>
+    <div class="stat-c"><div class="sn" style="color:var(--orange)">${pending}</div><div class="sl">Pendientes</div></div>
+    <div class="stat-c"><div class="sn" style="color:var(--red)">${alta}</div><div class="sl">Alta prioridad 🔴</div></div>
+  `;
+
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progLbl').textContent = `${done} de ${total} completados (${pct}%)`;
+
+  // Cat breakdown
+  const cats = ['Personal','Hogar','Trabajo','Familia','Compartido'];
+  const catEl = document.getElementById('catBreakdown');
+  catEl.innerHTML = '<h3>Por categoría</h3>' + cats.map(c => {
+    const count = todos.filter(t => (c==='Compartido' ? t.shared : t.cat===c)).length;
+    if(!count) return '';
+    return `<div class="cat-row"><div class="cr-dot" style="background:${CAT_COLORS[c]}"></div><div class="cr-name">${c}</div><div class="cr-count">${count}</div></div>`;
+  }).join('');
+
+  // Upcoming reminders
+  const now = Date.now();
+  const upcoming = todos
+    .filter(t => t.remindDate && t.remindTime && !t.done)
+    .map(t => ({ ...t, when: new Date(t.remindDate+'T'+t.remindTime+':00').getTime() }))
+    .filter(t => t.when > now)
+    .sort((a,b) => a.when - b.when)
+    .slice(0, 5);
+
+  const rEl = document.getElementById('remindCard');
+  rEl.innerHTML = '<h3>🔔 Próximos recordatorios</h3>' + (upcoming.length
+    ? upcoming.map(t => `<div class="ri"><div><div class="ri-name">${t.title}</div><div class="ri-time">📅 ${t.remindDate} ⏰ ${t.remindTime}</div></div></div>`).join('')
+    : '<div style="text-align:center;padding:16px;color:var(--muted);font-size:0.82rem">Sin recordatorios próximos</div>');
+}
+
+// ─── Remind modal ─────────────────────────────────────────────────
+function openRemindModal(id) {
+  remindingId = id;
+  const t = todos.find(x=>x.id===id);
+  document.getElementById('remindSub').textContent = t?.title || '';
+  document.getElementById('rDate').value = t?.remindDate || '';
+  document.getElementById('rTime').value = t?.remindTime || '09:00';
+  document.getElementById('rMsg').value = '';
+  document.getElementById('remindModal').classList.add('open');
+}
+
+function saveRemind() {
+  const date = document.getElementById('rDate').value;
+  const time = document.getElementById('rTime').value;
+  if(!date||!time) { alert('Elige fecha y hora'); return; }
+  todos = todos.map(t => t.id===remindingId ? {...t, remindDate:date, remindTime:time} : t);
+  S.set('todos', todos);
+  const t = todos.find(x=>x.id===remindingId);
+  if(t) scheduleNotif(t);
+  document.getElementById('remindModal').classList.remove('open');
+  renderAll();
+  alert(`✅ Recordatorio guardado: ${date} a las ${time}`);
+}
+
+// ─── Notifications ────────────────────────────────────────────────
+async function requestNotif() {
+  if(!('Notification' in window)) { alert('Tu navegador no soporta notificaciones.'); return; }
+  const p = await Notification.requestPermission();
+  if(p==='granted') { alert('✅ Notificaciones activadas.'); rescheduleAll(); }
+  else alert('❌ Notificaciones bloqueadas. Actívalas en ajustes del navegador.');
+}
+
+function scheduleNotif(t) {
+  if(Notification.permission !== 'granted' || !t.remindDate || !t.remindTime) return;
+  const when = new Date(t.remindDate+'T'+t.remindTime+':00');
+  const delay = when - Date.now();
+  if(delay <= 0) return;
+  const title = '⏰ ' + t.title;
+  const body = `${t.cat} · Prioridad ${t.prio}`;
+  if(navigator.serviceWorker?.controller) {
+    navigator.serviceWorker.controller.postMessage({ type:'SCHEDULE', delay, title, body, tag: t.id });
+  } else {
+    setTimeout(() => new Notification(title, { body, icon:'icon-192.png' }), delay);
+  }
+}
+
+function rescheduleAll() {
+  todos.filter(t=>!t.done&&t.remindDate&&t.remindTime).forEach(scheduleNotif);
+}
+
+// ─── PWA Install ──────────────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('installBanner').style.display = 'flex';
+});
+function installApp() {
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('installBanner').style.display = 'none';
+  });
+}
+
+// ─── Render all ──────────────────────────────────────────────────
+function renderAll() {
+  renderTodos();
+  if(currentTab==='calendario') renderCalendar();
+  if(currentTab==='resumen') renderResumen();
+  if(currentTab==='compartido') renderShared();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────
+if(currentUser) {
+  document.getElementById('setupScreen').style.display = 'none';
+  initApp();
+}
+</script>
+</body>
+</html>
